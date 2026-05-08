@@ -1,0 +1,10 @@
+# Place self-hosted font files here:
+#   inter-variable-latin.woff2
+#   jetbrains-mono-variable-latin.woff2
+#
+# Sources:
+#   Inter:          https://github.com/rsms/inter/releases  (InterVariable.woff2 → rename)
+#   JetBrains Mono: https://www.jetbrains.com/lp/mono/      (JetBrainsMono[wght].woff2 → rename)
+#
+# These are loaded by src/styles/globals.css via @font-face.
+# Until you drop them in, the site falls back to system fonts (Helvetica/Arial/SFMono).

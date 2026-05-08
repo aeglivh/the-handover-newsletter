@@ -1,0 +1,409 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SharedNav from '../components/SharedNav.astro';
+import SharedFooter from '../components/SharedFooter.astro';
+import LenisScroll from '../components/LenisScroll.astro';
+import {
+  getPublishedIssues,
+  formatDate,
+  formatMonth,
+  formatIssueNumber,
+  getReadingTime,
+} from '../lib/newsletter';
+import '../styles/globals.css';
+
+const subscribeUrl = import.meta.env.SUBSCRIBE_URL || '#subscribe';
+
+const issues = await getPublishedIssues();
+const [latest, ...older] = issues;
+---
+
+<BaseLayout
+  title="The Handover — A monthly letter on web design and client work"
+  description="A monthly letter on web design, client work, and what gets handed off in between. By Andrea Egli-Hehl."
+>
+  <SharedNav />
+  <LenisScroll />
+
+  <main class="archive">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="mono-kicker">A monthly letter</div>
+      <h1 class="hero-h1">
+        The <span class="marker">Handover</span>
+      </h1>
+      <p class="hero-sub">
+        A monthly letter on web design, client work, and what gets handed off in between. One issue, sent at the end of each month.
+      </p>
+      <div class="hero-cta-row">
+        <a href={subscribeUrl} class="hero-cta">
+          Subscribe <span class="hero-cta-arrow" aria-hidden="true">→</span>
+        </a>
+        <a href="/rss.xml" class="hero-rss">RSS feed ↗</a>
+      </div>
+    </section>
+
+    {issues.length === 0 ? (
+      <section class="empty-state">
+        <p class="empty-text">First issue lands at the end of the month.</p>
+        <a href={subscribeUrl} class="empty-cta">Subscribe to get it →</a>
+      </section>
+    ) : (
+      <>
+        <!-- Featured (latest) -->
+        <section class="featured">
+          <div class="featured-kicker">
+            <span class="mono-kicker mono-kicker-tight">Latest issue</span>
+          </div>
+          <a href={`/${latest.id}/`} class="featured-card">
+            <div class="featured-meta">
+              <span class="issue-pill">{`Issue ${formatIssueNumber(latest.data.issueNumber)} — ${formatMonth(latest.data.date)}`}</span>
+              <span class="featured-read">{getReadingTime(latest)} min read</span>
+            </div>
+            <h2 class="featured-title">{latest.data.title}</h2>
+            <p class="featured-desc">{latest.data.description}</p>
+            <div class="featured-foot">
+              <time datetime={latest.data.date.toISOString()} class="featured-date">
+                {formatDate(latest.data.date)}
+              </time>
+              <span class="featured-read-link">
+                Read this issue <span aria-hidden="true">→</span>
+              </span>
+            </div>
+          </a>
+        </section>
+
+        {older.length > 0 && (
+          <section class="prior">
+            <div class="prior-head">
+              <span class="mono-kicker mono-kicker-tight">Past issues</span>
+            </div>
+            <ul class="prior-list">
+              {older.map((issue) => (
+                <li class="prior-item">
+                  <a href={`/${issue.id}/`} class="prior-link">
+                    <div class="prior-num">{`#${formatIssueNumber(issue.data.issueNumber)}`}</div>
+                    <div class="prior-body">
+                      <div class="prior-title">{issue.data.title}</div>
+                      <div class="prior-desc">{issue.data.description}</div>
+                    </div>
+                    <div class="prior-meta">
+                      <time datetime={issue.data.date.toISOString()} class="prior-date">
+                        {formatMonth(issue.data.date)}
+                      </time>
+                      <span class="prior-arrow" aria-hidden="true">→</span>
+                    </div>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </>
+    )}
+  </main>
+
+  <SharedFooter />
+
+  <style>
+    .archive {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Inter", -apple-system, sans-serif;
+    }
+
+    .mono-kicker {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--highlight);
+      margin-bottom: 18px;
+      display: inline-block;
+    }
+    .mono-kicker-tight { margin-bottom: 0; }
+
+    /* Hero */
+    .hero {
+      padding: clamp(56px, 9vw, 120px) clamp(20px, 4vw, 48px) clamp(40px, 5vw, 64px);
+      border-bottom: 1px solid var(--rule);
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .hero-h1 {
+      font-family: "Inter", sans-serif;
+      font-size: clamp(60px, 12vw, 180px);
+      line-height: 0.92;
+      font-weight: 500;
+      letter-spacing: -0.045em;
+      color: var(--ink);
+      margin: 0;
+      max-width: 1400px;
+      text-wrap: balance;
+    }
+    .marker {
+      background: var(--highlight);
+      padding: 0 0.08em;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+      color: var(--paper);
+    }
+    .hero-sub {
+      font-family: "Inter", sans-serif;
+      font-size: clamp(16px, 1.6vw, 22px);
+      line-height: 1.5;
+      color: var(--ink-soft);
+      margin: clamp(24px, 3vw, 36px) 0 0;
+      max-width: 640px;
+      font-weight: 400;
+    }
+    .hero-cta-row {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      margin-top: clamp(28px, 3.5vw, 40px);
+      flex-wrap: wrap;
+    }
+    .hero-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 24px;
+      background: var(--ink);
+      color: var(--paper);
+      font-family: "Inter", sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      text-decoration: none;
+      transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease, box-shadow 0.18s ease;
+    }
+    .hero-cta-arrow { transition: transform 0.2s ease; display: inline-block; }
+    .hero-cta:hover {
+      background: var(--highlight);
+      color: var(--paper);
+      transform: translateY(-1px);
+      box-shadow: 0 10px 22px -8px rgba(0, 0, 0, 0.7);
+    }
+    .hero-cta:hover .hero-cta-arrow { transform: translateX(4px); }
+    .hero-rss {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      text-decoration: none;
+    }
+    .hero-rss:hover { color: var(--highlight); }
+
+    /* Empty state */
+    .empty-state {
+      padding: clamp(64px, 10vw, 120px) clamp(20px, 4vw, 48px);
+      max-width: 1200px;
+      margin: 0 auto;
+      text-align: left;
+    }
+    .empty-text {
+      font-size: 17px;
+      color: var(--ink-soft);
+      margin: 0 0 18px;
+    }
+    .empty-cta {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--highlight);
+      text-decoration: none;
+      border-bottom: 1px solid var(--highlight);
+      padding-bottom: 4px;
+    }
+
+    /* Featured (latest issue) */
+    .featured {
+      padding: clamp(48px, 6vw, 80px) clamp(20px, 4vw, 48px) clamp(40px, 5vw, 64px);
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .featured-kicker { margin-bottom: 24px; }
+
+    .featured-card {
+      display: block;
+      padding: clamp(36px, 5vw, 64px) clamp(28px, 4vw, 56px);
+      border: 1px solid var(--rule);
+      background: var(--paper-deep);
+      text-decoration: none;
+      color: inherit;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+    .featured-card:hover {
+      background: var(--paper);
+      border-color: var(--highlight);
+    }
+    .featured-meta {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .issue-pill {
+      display: inline-block;
+      padding: 4px 10px;
+      background: var(--highlight);
+      color: var(--paper);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .featured-read {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      color: var(--ink-faint);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .featured-title {
+      font-family: "Inter", sans-serif;
+      font-size: clamp(28px, 4vw, 48px);
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      color: var(--ink);
+      margin: 0 0 16px;
+      text-wrap: balance;
+    }
+    .featured-desc {
+      font-size: clamp(16px, 1.6vw, 19px);
+      line-height: 1.55;
+      color: var(--ink-soft);
+      margin: 0 0 28px;
+      max-width: 760px;
+    }
+    .featured-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-top: 22px;
+      border-top: 1px solid var(--rule-soft);
+      flex-wrap: wrap;
+    }
+    .featured-date {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+    }
+    .featured-read-link {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink);
+      transition: color 0.15s ease;
+    }
+    .featured-card:hover .featured-read-link { color: var(--highlight); }
+
+    /* Prior issues list */
+    .prior {
+      padding: clamp(32px, 4vw, 56px) clamp(20px, 4vw, 48px) clamp(64px, 8vw, 96px);
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .prior-head { margin-bottom: 28px; }
+    .prior-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      border-top: 1px solid var(--rule);
+    }
+    .prior-item {
+      border-bottom: 1px solid var(--rule-soft);
+    }
+    .prior-link {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: clamp(20px, 3vw, 36px);
+      align-items: center;
+      padding: clamp(20px, 2.5vw, 28px) 0;
+      text-decoration: none;
+      color: inherit;
+      transition: background 0.18s ease, padding 0.18s ease;
+    }
+    .prior-link:hover {
+      background: var(--paper-deep);
+      padding-left: clamp(12px, 2vw, 24px);
+      padding-right: clamp(12px, 2vw, 24px);
+    }
+    .prior-num {
+      font-family: "JetBrains Mono", monospace;
+      font-size: clamp(20px, 2vw, 26px);
+      letter-spacing: -0.02em;
+      color: var(--ink-faint);
+      min-width: 64px;
+      transition: color 0.15s ease;
+    }
+    .prior-link:hover .prior-num { color: var(--highlight); }
+    .prior-body { min-width: 0; }
+    .prior-title {
+      font-family: "Inter", sans-serif;
+      font-size: clamp(17px, 1.7vw, 21px);
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      margin-bottom: 6px;
+      line-height: 1.25;
+    }
+    .prior-desc {
+      font-size: 14px;
+      color: var(--ink-soft);
+      line-height: 1.5;
+      max-width: 720px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .prior-meta {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      white-space: nowrap;
+    }
+    .prior-date {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      color: var(--ink-faint);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .prior-arrow {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 16px;
+      color: var(--ink);
+      transition: transform 0.2s ease, color 0.15s ease;
+    }
+    .prior-link:hover .prior-arrow {
+      color: var(--highlight);
+      transform: translateX(4px);
+    }
+
+    @media (max-width: 720px) {
+      .prior-link {
+        grid-template-columns: 1fr auto;
+        gap: 12px;
+      }
+      .prior-num {
+        grid-column: 1 / -1;
+        min-width: 0;
+        font-size: 13px;
+      }
+      .prior-meta { grid-column: 2; }
+      .prior-body { grid-column: 1; }
+    }
+  </style>
+</BaseLayout>

@@ -1,0 +1,118 @@
+---
+const subscribeUrl = import.meta.env.SUBSCRIBE_URL || '#subscribe';
+---
+
+<footer class="sf-footer">
+  <div class="sf-grid">
+    <!-- Brand + tagline -->
+    <div class="sf-col sf-brand">
+      <div class="sf-logo">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="20" height="20" stroke="currentColor" stroke-width="1.5" fill="none" />
+          <path d="M7 12h9M13 8l4 4-4 4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="square" stroke-linejoin="miter" />
+        </svg>
+        <span>The Handover</span>
+      </div>
+      <p class="sf-tagline">
+        A monthly letter on web design, client work, and what gets handed off in between.
+      </p>
+      <p class="sf-copyright">© {new Date().getFullYear()} Andrea Egli-Hehl</p>
+    </div>
+
+    <div class="sf-col">
+      <div class="sf-kicker">Read</div>
+      <a href="/" class="sf-link">Archive</a>
+      <a href="/rss.xml" class="sf-link">RSS feed</a>
+    </div>
+
+    <div class="sf-col">
+      <div class="sf-kicker">Subscribe</div>
+      <a href={subscribeUrl} class="sf-link">Get it monthly →</a>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .sf-footer {
+    background: var(--paper-deep);
+    color: var(--ink-soft);
+    border-top: 1px solid var(--rule-soft);
+    font-family: "Inter", -apple-system, sans-serif;
+  }
+
+  .sf-grid {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr 1fr;
+    padding: 36px clamp(20px, 4vw, 48px);
+    gap: 0;
+  }
+
+  .sf-col {
+    padding: 4px 24px;
+    border-right: 1px solid var(--rule-soft);
+  }
+  .sf-col:first-child { padding-left: 0; }
+  .sf-col:last-child { padding-right: 0; border-right: none; }
+
+  .sf-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    color: var(--ink);
+  }
+  .sf-logo span {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+  }
+
+  .sf-tagline {
+    font-size: 13px;
+    color: var(--ink-soft);
+    line-height: 1.6;
+    max-width: 360px;
+    margin: 0;
+  }
+
+  .sf-copyright {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10px;
+    color: var(--ink-faint);
+    letter-spacing: 0.1em;
+    margin-top: 18px;
+    text-transform: uppercase;
+  }
+
+  .sf-kicker {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10px;
+    color: var(--ink-faint);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    margin-bottom: 18px;
+  }
+
+  .sf-link {
+    display: block;
+    color: var(--ink-soft);
+    font-size: 14px;
+    text-decoration: none;
+    margin-bottom: 10px;
+    text-align: left;
+    transition: color 0.15s ease;
+  }
+  .sf-link:hover { color: var(--highlight); }
+
+  @media (max-width: 720px) {
+    .sf-grid { grid-template-columns: 1fr; gap: 0; padding: 28px clamp(16px, 4vw, 24px); }
+    .sf-col {
+      padding: 24px 0;
+      border-right: none;
+      border-bottom: 1px solid var(--rule-soft);
+    }
+    .sf-col:first-child { padding-top: 4px; }
+    .sf-col:last-child { border-bottom: none; padding-bottom: 4px; }
+  }
+</style>

@@ -1,0 +1,218 @@
+---
+const subscribeUrl = import.meta.env.SUBSCRIBE_URL || '#subscribe';
+---
+
+<nav data-shared-nav>
+  <a href="/" class="sn-logo-link" aria-label="The Handover home">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="2" y="2" width="20" height="20" stroke="currentColor" stroke-width="1.5" fill="none" />
+      <path d="M7 12h9M13 8l4 4-4 4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="square" stroke-linejoin="miter" />
+    </svg>
+    <span>The Handover</span>
+  </a>
+
+  <div data-sn-links>
+    <a href="/" class="sn-link">Archive</a>
+    <a href="/rss.xml" class="sn-link">RSS</a>
+    <a href={subscribeUrl} class="sn-cta">
+      Subscribe
+      <span class="sn-arrow" aria-hidden="true">→</span>
+    </a>
+  </div>
+
+  <button data-sn-mobile-toggle type="button" aria-label="Open menu" aria-expanded="false">
+    <svg class="sn-icon-burger" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+    </svg>
+    <svg class="sn-icon-close" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M6 6l12 12M6 18L18 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+    </svg>
+  </button>
+</nav>
+
+<div data-sn-mobile-menu>
+  <a href="/" class="sn-mlink">Archive</a>
+  <a href="/rss.xml" class="sn-mlink">RSS</a>
+  <a href={subscribeUrl} class="sn-mcta">Subscribe →</a>
+</div>
+
+<style>
+  [data-shared-nav] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px clamp(20px, 4vw, 48px);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--paper);
+    border-bottom: 1px solid var(--rule);
+    font-family: "Inter", -apple-system, sans-serif;
+    gap: 16px;
+  }
+
+  .sn-logo-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: var(--ink);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+  }
+  .sn-logo-link span {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+
+  [data-sn-links] {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .sn-link {
+    color: var(--ink-soft);
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    font-family: inherit;
+    transition: color 0.15s ease;
+  }
+  .sn-link:hover { color: var(--ink); }
+  .sn-link[aria-current="page"] { color: var(--ink); }
+
+  .sn-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 18px;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+    font-family: inherit;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    border: none;
+    transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease, box-shadow 0.18s ease;
+  }
+  .sn-cta .sn-arrow {
+    font-size: 16px;
+    line-height: 1;
+    transition: transform 0.2s ease;
+    display: inline-block;
+  }
+  .sn-cta:hover {
+    background: var(--highlight);
+    color: var(--paper);
+    transform: translateY(-1px);
+    box-shadow: 0 10px 22px -8px rgba(0, 0, 0, 0.7);
+  }
+  .sn-cta:hover .sn-arrow { transform: translateX(4px); }
+  .sn-cta:active { transform: translateY(0); box-shadow: none; }
+
+  [data-sn-mobile-toggle] {
+    display: none;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 6px;
+    color: var(--ink);
+    align-items: center;
+  }
+  [data-sn-mobile-toggle] .sn-icon-close { display: none; }
+  [data-sn-mobile-toggle][aria-expanded="true"] .sn-icon-burger { display: none; }
+  [data-sn-mobile-toggle][aria-expanded="true"] .sn-icon-close { display: block; }
+
+  [data-sn-mobile-menu] {
+    position: fixed;
+    top: 55px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 49;
+    background: var(--paper-deep);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+    font-family: "Inter", -apple-system, sans-serif;
+  }
+  [data-sn-mobile-menu].is-open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .sn-mlink {
+    color: var(--ink);
+    font-size: 22px;
+    font-weight: 500;
+    font-family: inherit;
+    padding: 18px 0;
+    width: 100%;
+    text-align: center;
+    border-bottom: 1px solid var(--rule-soft);
+    text-decoration: none;
+    letter-spacing: -0.02em;
+  }
+  .sn-mcta {
+    margin-top: 28px;
+    padding: 14px 32px;
+    background: var(--highlight);
+    color: var(--paper);
+    font-size: 16px;
+    font-weight: 600;
+    text-decoration: none;
+    font-family: inherit;
+  }
+
+  @media (max-width: 720px) {
+    [data-sn-links] { display: none; }
+    [data-sn-mobile-toggle] { display: inline-flex; }
+  }
+</style>
+
+<script is:inline>
+  document.addEventListener("DOMContentLoaded", () => {
+    const btn = document.querySelector("[data-sn-mobile-toggle]");
+    const menu = document.querySelector("[data-sn-mobile-menu]");
+    if (!btn || !menu) return;
+
+    function closeMenu() {
+      menu.classList.remove("is-open");
+      btn.setAttribute("aria-expanded", "false");
+      btn.setAttribute("aria-label", "Open menu");
+      document.body.style.overflow = "";
+    }
+    function openMenu() {
+      menu.classList.add("is-open");
+      btn.setAttribute("aria-expanded", "true");
+      btn.setAttribute("aria-label", "Close menu");
+      document.body.style.overflow = "hidden";
+    }
+
+    btn.addEventListener("click", () => {
+      if (menu.classList.contains("is-open")) closeMenu();
+      else openMenu();
+    });
+
+    menu.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", closeMenu);
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && menu.classList.contains("is-open")) {
+        closeMenu();
+      }
+    });
+  });
+</script>

@@ -1,0 +1,21 @@
+---
+import IssueLayout from '../layouts/IssueLayout.astro';
+import { render } from 'astro:content';
+import { getPublishedIssues } from '../lib/newsletter';
+import '../styles/globals.css';
+
+export async function getStaticPaths() {
+  const issues = await getPublishedIssues();
+  return issues.map((issue) => ({
+    params: { slug: issue.id },
+    props: { issue },
+  }));
+}
+
+const { issue } = Astro.props;
+const { Content } = await render(issue);
+---
+
+<IssueLayout issue={issue}>
+  <Content />
+</IssueLayout>

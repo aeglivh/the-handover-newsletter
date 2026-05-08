@@ -1,0 +1,17 @@
+---
+// Smooth scroll. Respects prefers-reduced-motion.
+---
+
+<script>
+  import Lenis from "lenis";
+
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reduce) {
+    const lenis = new Lenis({ lerp: 0.09, wheelMultiplier: 0.9 });
+    const raf = (time: number) => {
+      lenis.raf(time);
+      requestAnimationFrame(raf);
+    };
+    requestAnimationFrame(raf);
+  }
+</script>

@@ -1,0 +1,104 @@
+/* Self-hosted fonts — GDPR compliant (no external requests to Google) */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("/fonts/inter-variable-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 100 400;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-variable-latin.woff2") format("woff2");
+}
+
+/* ── The Handover — Swiss editorial DARK ────────────────────────────
+   Paper inverts to a warm near-black; ink becomes a warm paper-cream.
+   Highlight orange is bumped ~10% brighter to read crisply on dark.
+   All body/secondary tones tested for WCAG 2.2 AA on the paper bg. */
+:root {
+  --paper: #0e0e0c;
+  --paper-alt: #18181580;
+  --paper-deep: #1d1d19;
+  --ink: #f0eee6;
+  --ink-soft: #b8b6ad;
+  --ink-faint: #807d72;
+  --rule: #f0eee6;
+  --rule-soft: rgba(240, 238, 230, 0.14);
+  --highlight: #ff9a3a;
+  --hot: #ff5e30;
+  --ink-text-dim: #6b6a65;
+
+  --sans: "Inter", -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --font-heading: var(--sans);
+  --font-body: var(--sans);
+  --font-mono: var(--mono);
+
+  --color-brand: var(--highlight);
+  --color-error: var(--hot);
+  --color-success: #4fc25a;
+  --color-warning: #ffb84d;
+
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; }
+
+html {
+  font-size: 16px;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+body {
+  font-family: var(--sans);
+  color: var(--ink);
+  background: var(--paper);
+  line-height: 1.5;
+  font-feature-settings: "cv11", "ss01", "ss03";
+}
+
+/* Global interactive transitions */
+button, a, input, textarea, select, [role="button"] {
+  transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+}
+
+::selection { background: var(--highlight); color: var(--paper); }
+
+:focus-visible {
+  outline: 2px solid var(--highlight);
+  outline-offset: 2px;
+}
+:focus:not(:focus-visible) { outline: none; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slide-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes scale-in { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: scale(1); } }
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(240, 238, 230, 0.18); border-radius: 0; }
+::-webkit-scrollbar-thumb:hover { background: rgba(240, 238, 230, 0.35); }
