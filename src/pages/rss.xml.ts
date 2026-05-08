@@ -8,7 +8,7 @@ export async function GET(context: APIContext) {
     title: 'The Handover',
     description:
       'A monthly letter on web design, client work, and what gets handed off in between.',
-    site: context.site ?? 'https://the-handover.vercel.app',
+    site: context.site ?? 'https://the-handover-newsletter.vercel.app',
     items: issues.map((issue) => ({
       title: `Issue ${formatIssueNumber(issue.data.issueNumber)} (${formatMonth(issue.data.date)}) — ${issue.data.title}`,
       description: issue.data.description,

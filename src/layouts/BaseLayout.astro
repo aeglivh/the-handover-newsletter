@@ -19,7 +19,7 @@ const {
   author,
 } = Astro.props;
 
-const siteUrl = import.meta.env.SITE || 'https://the-handover.vercel.app';
+const siteUrl = import.meta.env.SITE || 'https://the-handover-newsletter.vercel.app';
 const canonical = canonicalUrl || new URL(Astro.url.pathname, siteUrl).href;
 const ogImageUrl = ogImage.startsWith('http') ? ogImage : `${siteUrl}${ogImage}`;
 ---
