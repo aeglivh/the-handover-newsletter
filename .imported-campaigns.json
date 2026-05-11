@@ -1,0 +1,51 @@
+{
+  "183290159567996231": {
+    "issueNumber": null,
+    "file": null,
+    "importedAt": "2026-05-11T15:50:00.000Z",
+    "deliveredAt": "2026-04-07T16:20:13.000Z",
+    "note": "Past debrieft launch campaign — imported by mistake before group filter, removed from archive."
+  },
+  "184069602255308079": {
+    "issueNumber": null,
+    "file": null,
+    "importedAt": "2026-05-11T15:50:00.000Z",
+    "deliveredAt": "2026-04-07T16:20:50.000Z",
+    "note": "Past debrieft launch campaign — imported by mistake before group filter, removed from archive."
+  },
+  "184292465120904568": {
+    "issueNumber": null,
+    "file": null,
+    "importedAt": "2026-05-11T15:50:00.000Z",
+    "deliveredAt": "2026-04-09T17:25:51.000Z",
+    "note": "Past debrieft launch campaign (duplicate) — imported by mistake before group filter, removed from archive."
+  },
+  "185285913941640630": {
+    "issueNumber": null,
+    "file": null,
+    "importedAt": "2026-05-11T15:50:00.000Z",
+    "deliveredAt": "2026-04-21T07:08:41.000Z",
+    "note": "Inside debrieft customer onboarding email — not a Handover issue, removed from archive."
+  },
+  "185291034375226780": {
+    "issueNumber": null,
+    "file": null,
+    "importedAt": "2026-05-11T15:50:00.000Z",
+    "deliveredAt": "2026-04-28T19:03:49.000Z",
+    "note": "Inside debrieft customer onboarding email — not a Handover issue, removed from archive."
+  },
+  "185291373850658484": {
+    "issueNumber": null,
+    "file": null,
+    "importedAt": "2026-05-11T15:50:00.000Z",
+    "deliveredAt": "2026-05-05T07:03:25.000Z",
+    "note": "Inside debrieft customer onboarding email — not a Handover issue, removed from archive."
+  },
+  "187178176626034343": {
+    "issueNumber": 1,
+    "file": "01-untitled-campaign---2026-05-11.mdx",
+    "importedAt": "2026-05-11T15:50:00.000Z",
+    "deliveredAt": "2026-05-11T13:49:47.000Z",
+    "note": "First test send — kept as Issue #01 for now, replace or delete once a real Issue #01 lands."
+  }
+}

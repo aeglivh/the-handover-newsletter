@@ -50,16 +50,22 @@ jobs:
       - name: Run importer
         env:
           MAILERLITE_API_KEY: ${{ secrets.MAILERLITE_API_KEY }}
+          # Optional filters — set as repo Variables (Settings → Secrets and
+          # variables → Actions → Variables tab). Both are no-ops if unset,
+          # but you almost certainly want MAILERLITE_GROUP_ID set so non-Handover
+          # campaigns (lead-gen, customer onboarding, etc.) are excluded.
+          MAILERLITE_GROUP_ID: ${{ vars.MAILERLITE_GROUP_ID }}
+          IMPORT_SINCE: ${{ vars.IMPORT_SINCE }}
         run: npm run import
 
       - name: Commit + push new issues
         run: |
-          if [ -z "$(git status --porcelain src/content/newsletter)" ]; then
-            echo "No new issues — nothing to commit."
+          if [ -z "$(git status --porcelain src/content/newsletter .imported-campaigns.json)" ]; then
+            echo "Nothing to commit."
             exit 0
           fi
           git config user.name "the-handover-bot"
           git config user.email "noreply@github.com"
-          git add src/content/newsletter
+          git add src/content/newsletter .imported-campaigns.json
           git commit -m "Import new issue(s) from MailerLite"
           git push

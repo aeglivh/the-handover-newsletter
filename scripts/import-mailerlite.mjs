@@ -1,18 +1,24 @@
 #!/usr/bin/env node
 // Imports new sent MailerLite campaigns as MDX files.
 //
-// Auth:    process.env.MAILERLITE_API_KEY  (read scope is enough)
-// Output:  src/content/newsletter/{NN}-{slug}.mdx
-// Tracking: each MDX has `mailerliteId:` in frontmatter so we never re-import.
+// Required env:
+//   MAILERLITE_API_KEY    Read-scope token from MailerLite → Integrations → API
+//
+// Optional env (filters — set as GitHub repo Variables, not Secrets):
+//   MAILERLITE_GROUP_ID   Only import campaigns sent to this group ID. If unset,
+//                         all sent campaigns are eligible (= MailerLite firehose).
+//                         Set this so debrieft / lead-gen campaigns never appear
+//                         in The Handover archive.
+//   IMPORT_SINCE          ISO date (e.g. "2026-05-11"). Skip campaigns delivered
+//                         before this date. Belt-and-braces alongside GROUP_ID.
+//
+// Output:   src/content/newsletter/{NN}-{slug}.mdx
+// Ledger:   .imported-campaigns.json (persistent dedup — survives MDX deletion)
 //
 // Exit codes:
-//   0 — success (may be a no-op if there are no new campaigns)
+//   0 — success (may be a no-op)
 //   1 — config error (missing API key)
 //   2 — API error
-//
-// Run:    npm run import
-//
-// In CI:  the GitHub Action commits any new files and triggers Vercel rebuild.
 
 import { readdirSync, readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -22,24 +28,47 @@ import TurndownService from 'turndown';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
 const CONTENT_DIR = join(ROOT, 'src/content/newsletter');
+const LEDGER_PATH = join(ROOT, '.imported-campaigns.json');
 
 const API_KEY = process.env.MAILERLITE_API_KEY;
 const API_BASE = 'https://connect.mailerlite.com/api';
+
+const GROUP_ID = (process.env.MAILERLITE_GROUP_ID || '').trim();
+const IMPORT_SINCE = process.env.IMPORT_SINCE
+  ? new Date(process.env.IMPORT_SINCE)
+  : null;
 
 if (!API_KEY) {
   console.error('[import] MAILERLITE_API_KEY is not set.');
   process.exit(1);
 }
+if (IMPORT_SINCE && Number.isNaN(IMPORT_SINCE.valueOf())) {
+  console.error(`[import] IMPORT_SINCE is not a valid date: "${process.env.IMPORT_SINCE}"`);
+  process.exit(1);
+}
 
 if (!existsSync(CONTENT_DIR)) mkdirSync(CONTENT_DIR, { recursive: true });
 
-// ── 1. Scan existing issues ─────────────────────────────────────────
+// ── 1. Persistent ledger ────────────────────────────────────────────
+// Why both ledger + frontmatter? Ledger remembers IDs even after the MDX is
+// deleted (e.g. cleaning up a bad import). Frontmatter is for human-readable
+// traceability. The two are merged on read; ledger is rewritten on every run.
+function readLedger() {
+  if (!existsSync(LEDGER_PATH)) return {};
+  try { return JSON.parse(readFileSync(LEDGER_PATH, 'utf8')); }
+  catch { return {}; }
+}
+function writeLedger(ledger) {
+  writeFileSync(LEDGER_PATH, JSON.stringify(ledger, null, 2) + '\n', 'utf8');
+}
+
 function scanExisting() {
+  const ledger = readLedger();
+  const ids = new Set(Object.keys(ledger));
+  let maxIssue = 0;
   const files = existsSync(CONTENT_DIR)
     ? readdirSync(CONTENT_DIR).filter((f) => f.endsWith('.mdx') || f.endsWith('.md'))
     : [];
-  const ids = new Set();
-  let maxIssue = 0;
   for (const f of files) {
     const raw = readFileSync(join(CONTENT_DIR, f), 'utf8');
     const m = raw.match(/^---\s*\n([\s\S]*?)\n---/);
@@ -50,7 +79,7 @@ function scanExisting() {
     const numMatch = fm.match(/^issueNumber:\s*(\d+)\s*$/m);
     if (numMatch) maxIssue = Math.max(maxIssue, parseInt(numMatch[1], 10));
   }
-  return { ids, maxIssue };
+  return { ids, maxIssue, ledger };
 }
 
 // ── 2. Fetch campaigns ──────────────────────────────────────────────
@@ -88,7 +117,6 @@ const turndown = new TurndownService({
   emDelimiter: '_',
 });
 
-// Strip MailerLite tracking pixels and click-redirect wrappers.
 turndown.addRule('mailerlite-tracking-pixel', {
   filter: (node) =>
     node.nodeName === 'IMG' &&
@@ -96,9 +124,6 @@ turndown.addRule('mailerlite-tracking-pixel', {
   replacement: () => '',
 });
 
-// MailerLite click-tracking links look like:
-// https://email.mailerlite.com/c/.../{base64url-of-original}
-// Best effort: if we recognize the redirect, leave the visible text only.
 turndown.addRule('mailerlite-click-redirect', {
   filter: (node) => {
     if (node.nodeName !== 'A') return false;
@@ -108,7 +133,6 @@ turndown.addRule('mailerlite-click-redirect', {
   replacement: (content) => content,
 });
 
-// Drop unsubscribe / preferences blocks (text-based heuristic).
 function stripUnsubscribeFooter(html) {
   return html
     .replace(/<table[^>]*class="[^"]*ml-footer[^"]*"[\s\S]*?<\/table>/gi, '')
@@ -118,11 +142,27 @@ function stripUnsubscribeFooter(html) {
 }
 
 function htmlToMdBody(html) {
-  const cleaned = stripUnsubscribeFooter(html);
-  let md = turndown.turndown(cleaned);
-  // Collapse 3+ blank lines.
+  let md = turndown.turndown(stripUnsubscribeFooter(html));
+
+  // Cut everything from the standard MailerLite footer onward.
+  md = md.replace(/You received this email because[\s\S]*$/i, '');
+  md = md.replace(/\[Unsubscribe\][\s\S]*$/i, '');
+
+  // Strip MailerLite template vars: {$name}, {$unsubscribe}, {$preferences}, {$email}, …
+  // These break the MDX build (parsed as JSX expressions).
+  md = md.replace(/\{\$[a-zA-Z0-9_]+\}/g, '');
+
+  // Drop links left empty after var stripping: [text](), [text]( ), [](anything).
+  md = md.replace(/\[([^\]]*)\]\(\s*\)/g, '$1');
+  md = md.replace(/\[\s*\]\([^)]*\)/g, '');
+  // Drop residual "| " separators left between unsubscribe/preferences links.
+  md = md.replace(/^\s*\|\s*$/gm, '');
+
+  // Defensive: escape any remaining { } so MDX never tries to JSX-eval them.
+  md = md.replace(/\{/g, '\\{').replace(/\}/g, '\\}');
+
+  // Cleanup whitespace.
   md = md.replace(/\n{3,}/g, '\n\n');
-  // Remove zero-width / nbsp leftovers from email HTML.
   md = md.replace(/[​‌‍﻿]/g, '').replace(/ /g, ' ');
   return md.trim();
 }
@@ -149,7 +189,6 @@ function escapeQuotes(s) {
 function buildMdx(campaign, issueNumber) {
   const subject = campaign.subject || campaign.name || `Issue ${pad(issueNumber)}`;
   const title = subject;
-  // Description: first 200 chars of body text, fallback to subject.
   const bodyText = (campaign.preheader || subject).slice(0, 200);
   const sentAt = campaign.delivery_schedule?.delivered_at
     || campaign.delivered_at
@@ -157,10 +196,7 @@ function buildMdx(campaign, issueNumber) {
     || campaign.updated_at
     || new Date().toISOString();
 
-  const html = campaign.emails?.[0]?.content
-    || campaign.html
-    || '';
-
+  const html = campaign.emails?.[0]?.content || campaign.html || '';
   const body = htmlToMdBody(html);
 
   const frontmatter = [
@@ -187,34 +223,69 @@ function writeIssue(campaign, issueNumber) {
   return filename;
 }
 
-// ── 6. Main ─────────────────────────────────────────────────────────
+// ── 6. Filters ──────────────────────────────────────────────────────
+function campaignGroups(c) {
+  // Different shapes seen in MailerLite responses. Normalize to ID strings.
+  const groups = c.groups || c.recipients?.groups || [];
+  return groups
+    .map((g) => (typeof g === 'object' ? g.id : g))
+    .filter(Boolean)
+    .map(String);
+}
+
+function deliveredAt(c) {
+  const t = c.delivery_schedule?.delivered_at
+    || c.delivered_at
+    || c.finished_at
+    || c.updated_at
+    || 0;
+  return new Date(t);
+}
+
+function passesFilters(c) {
+  if (GROUP_ID) {
+    if (!campaignGroups(c).includes(GROUP_ID)) return false;
+  }
+  if (IMPORT_SINCE) {
+    if (deliveredAt(c) < IMPORT_SINCE) return false;
+  }
+  return true;
+}
+
+// ── 7. Main ─────────────────────────────────────────────────────────
 async function main() {
-  const { ids: imported, maxIssue } = scanExisting();
+  const { ids: imported, maxIssue, ledger } = scanExisting();
   console.log(`[import] ${imported.size} previously imported, max issue #${maxIssue}.`);
+  if (GROUP_ID) console.log(`[import] filtering by MAILERLITE_GROUP_ID=${GROUP_ID}`);
+  if (IMPORT_SINCE) console.log(`[import] filtering by IMPORT_SINCE=${IMPORT_SINCE.toISOString()}`);
 
   const list = await fetchSentCampaigns();
-  // API ordering varies — we sort oldest→newest so issue numbers increment chronologically.
+  console.log(`[import] fetched ${list.length} sent campaigns from MailerLite`);
+
   const newest = list
     .filter((c) => !imported.has(String(c.id)))
-    .sort((a, b) => {
-      const ad = new Date(a.delivered_at || a.finished_at || a.updated_at || 0).valueOf();
-      const bd = new Date(b.delivered_at || b.finished_at || b.updated_at || 0).valueOf();
-      return ad - bd;
-    });
+    .filter(passesFilters)
+    .sort((a, b) => deliveredAt(a).valueOf() - deliveredAt(b).valueOf());
 
   if (newest.length === 0) {
-    console.log('[import] No new sent campaigns.');
+    console.log('[import] No new sent campaigns matching filters.');
     return;
   }
 
   let next = maxIssue + 1;
   for (const c of newest) {
-    // The list endpoint sometimes omits HTML — fetch detail to be safe.
-    const detail = await fetchCampaignDetail(c.id) || c;
+    const detail = (await fetchCampaignDetail(c.id)) || c;
     const file = writeIssue(detail, next);
+    ledger[String(c.id)] = {
+      issueNumber: next,
+      file,
+      importedAt: new Date().toISOString(),
+      deliveredAt: deliveredAt(c).toISOString(),
+    };
     console.log(`[import] wrote ${file} (issue #${pad(next)}, mailerliteId=${c.id})`);
     next++;
   }
+  writeLedger(ledger);
   console.log(`[import] done — ${newest.length} new issue(s).`);
 }
 

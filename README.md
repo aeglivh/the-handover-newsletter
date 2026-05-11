@@ -43,13 +43,28 @@ git push -u origin main
 1. MailerLite dashboard → **Integrations** → **API**
 2. Generate a token; **Read** scope is enough.
 
-### 3. Add it as a GitHub secret
+### 3. Add the API key as a GitHub secret
 
-Repo **Settings** → **Secrets and variables** → **Actions** → **New repository secret**
+Repo **Settings** → **Secrets and variables** → **Actions** → **Secrets** tab → **New repository secret**
 
 | Name                  | Value         |
 | --------------------- | ------------- |
 | `MAILERLITE_API_KEY`  | (paste token) |
+
+### 3a. Create a MailerLite Group + add its ID as a GitHub variable (important)
+
+Without this, the importer pulls **every** sent campaign from your MailerLite account — including lead-gen, customer onboarding sequences, and one-off blasts. You almost certainly want only Handover campaigns in the archive.
+
+1. MailerLite → **Subscribers** → **Groups** → **Create group** → name it e.g. "The Handover Subscribers".
+2. Open the group → look at the URL: `https://dashboard.mailerlite.com/subscribers/groups/{GROUP_ID}/...` — copy the numeric ID.
+3. GitHub repo → **Settings** → **Secrets and variables** → **Actions** → **Variables** tab → **New repository variable**
+
+| Name                   | Value                            |
+| ---------------------- | -------------------------------- |
+| `MAILERLITE_GROUP_ID`  | (paste the numeric group ID)     |
+| `IMPORT_SINCE`         | (optional, e.g. `2026-05-11`)    |
+
+From now on, **only campaigns you send to "The Handover Subscribers" group will be imported**. Lead-gen and onboarding emails sent to other groups stay invisible to this repo.
 
 ### 4. Connect Vercel
 
