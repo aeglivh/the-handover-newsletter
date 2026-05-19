@@ -59,12 +59,15 @@ Without this, the importer pulls **every** sent campaign from your MailerLite ac
 2. Open the group → look at the URL: `https://dashboard.mailerlite.com/subscribers/groups/{GROUP_ID}/...` — copy the numeric ID.
 3. GitHub repo → **Settings** → **Secrets and variables** → **Actions** → **Variables** tab → **New repository variable**
 
-| Name                   | Value                            |
-| ---------------------- | -------------------------------- |
-| `MAILERLITE_GROUP_ID`  | (paste the numeric group ID)     |
-| `IMPORT_SINCE`         | (optional, e.g. `2026-05-11`)    |
+| Name                     | Value                              |
+| ------------------------ | ---------------------------------- |
+| `MAILERLITE_GROUP_ID`    | (numeric group ID, if sending to a group)   |
+| `MAILERLITE_SEGMENT_ID`  | (numeric segment ID, if sending to a segment) |
+| `IMPORT_SINCE`           | (optional, e.g. `2026-05-11`)      |
 
-From now on, **only campaigns you send to "The Handover Subscribers" group will be imported**. Lead-gen and onboarding emails sent to other groups stay invisible to this repo.
+Set whichever recipient type you actually use. They compose as **OR** — a campaign matches if it was sent to either the configured group or the configured segment. If you sometimes do both, set both.
+
+From now on, **only campaigns sent to one of those recipients will be imported**. Lead-gen and onboarding emails sent to other groups/segments stay invisible to this repo.
 
 ### 4. Connect Vercel
 

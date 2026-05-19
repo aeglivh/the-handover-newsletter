@@ -55,6 +55,7 @@ jobs:
           # but you almost certainly want MAILERLITE_GROUP_ID set so non-Handover
           # campaigns (lead-gen, customer onboarding, etc.) are excluded.
           MAILERLITE_GROUP_ID: ${{ vars.MAILERLITE_GROUP_ID }}
+          MAILERLITE_SEGMENT_ID: ${{ vars.MAILERLITE_SEGMENT_ID }}
           IMPORT_SINCE: ${{ vars.IMPORT_SINCE }}
         run: npm run import
 

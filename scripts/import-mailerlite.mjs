@@ -5,12 +5,14 @@
 //   MAILERLITE_API_KEY    Read-scope token from MailerLite → Integrations → API
 //
 // Optional env (filters — set as GitHub repo Variables, not Secrets):
-//   MAILERLITE_GROUP_ID   Only import campaigns sent to this group ID. If unset,
-//                         all sent campaigns are eligible (= MailerLite firehose).
-//                         Set this so debrieft / lead-gen campaigns never appear
-//                         in The Handover archive.
-//   IMPORT_SINCE          ISO date (e.g. "2026-05-11"). Skip campaigns delivered
-//                         before this date. Belt-and-braces alongside GROUP_ID.
+//   MAILERLITE_GROUP_ID    Only import campaigns sent to this group ID.
+//   MAILERLITE_SEGMENT_ID  Only import campaigns sent to this segment ID.
+//                          GROUP_ID and SEGMENT_ID compose as OR — set either
+//                          or both. With neither set, all sent campaigns are
+//                          eligible (= MailerLite firehose, dangerous).
+//   IMPORT_SINCE           ISO date (e.g. "2026-05-11"). Skip campaigns
+//                          delivered before this date. Independent of group/
+//                          segment filters; always applied if set.
 //
 // Output:   src/content/newsletter/{NN}-{slug}.mdx
 // Ledger:   .imported-campaigns.json (persistent dedup — survives MDX deletion)
@@ -34,6 +36,7 @@ const API_KEY = process.env.MAILERLITE_API_KEY;
 const API_BASE = 'https://connect.mailerlite.com/api';
 
 const GROUP_ID = (process.env.MAILERLITE_GROUP_ID || '').trim();
+const SEGMENT_ID = (process.env.MAILERLITE_SEGMENT_ID || '').trim();
 const IMPORT_SINCE = process.env.IMPORT_SINCE
   ? new Date(process.env.IMPORT_SINCE)
   : null;
@@ -224,13 +227,31 @@ function writeIssue(campaign, issueNumber) {
 }
 
 // ── 6. Filters ──────────────────────────────────────────────────────
-function campaignGroups(c) {
-  // Different shapes seen in MailerLite responses. Normalize to ID strings.
-  const groups = c.groups || c.recipients?.groups || [];
-  return groups
-    .map((g) => (typeof g === 'object' ? g.id : g))
+// Normalize any "list of groups/segments" shape MailerLite returns into
+// an array of stringified IDs.
+function normalizeIds(arr) {
+  return (arr || [])
+    .map((x) => (typeof x === 'object' ? x.id : x))
     .filter(Boolean)
     .map(String);
+}
+
+function campaignGroups(c) {
+  return normalizeIds(
+    c.groups
+      || c.recipients?.groups
+      || c.recipients?.included_groups
+      || []
+  );
+}
+
+function campaignSegments(c) {
+  return normalizeIds(
+    c.segments
+      || c.recipients?.segments
+      || c.recipients?.included_segments
+      || []
+  );
 }
 
 function deliveredAt(c) {
@@ -242,13 +263,19 @@ function deliveredAt(c) {
   return new Date(t);
 }
 
+// GROUP_ID and SEGMENT_ID compose as OR: a campaign passes if it matches
+// EITHER filter. This lets you funnel from multiple sources (e.g. a one-off
+// group send plus a segment-targeted blast) into the same archive.
+function passesRecipientFilter(c) {
+  if (!GROUP_ID && !SEGMENT_ID) return true;
+  if (GROUP_ID && campaignGroups(c).includes(GROUP_ID)) return true;
+  if (SEGMENT_ID && campaignSegments(c).includes(SEGMENT_ID)) return true;
+  return false;
+}
+
 function passesFilters(c) {
-  if (GROUP_ID) {
-    if (!campaignGroups(c).includes(GROUP_ID)) return false;
-  }
-  if (IMPORT_SINCE) {
-    if (deliveredAt(c) < IMPORT_SINCE) return false;
-  }
+  if (!passesRecipientFilter(c)) return false;
+  if (IMPORT_SINCE && deliveredAt(c) < IMPORT_SINCE) return false;
   return true;
 }
 
@@ -257,6 +284,7 @@ async function main() {
   const { ids: imported, maxIssue, ledger } = scanExisting();
   console.log(`[import] ${imported.size} previously imported, max issue #${maxIssue}.`);
   if (GROUP_ID) console.log(`[import] filtering by MAILERLITE_GROUP_ID=${GROUP_ID}`);
+  if (SEGMENT_ID) console.log(`[import] filtering by MAILERLITE_SEGMENT_ID=${SEGMENT_ID}`);
   if (IMPORT_SINCE) console.log(`[import] filtering by IMPORT_SINCE=${IMPORT_SINCE.toISOString()}`);
 
   const list = await fetchSentCampaigns();
