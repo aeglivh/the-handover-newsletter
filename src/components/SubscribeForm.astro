@@ -1,0 +1,197 @@
+---
+// Self-styled subscribe form, posts directly to MailerLite.
+// No external scripts: ~20 lines of inline JS handle the inline success state.
+// MailerLite's endpoint is CORS-opaque, so we POST with mode:'no-cors' and
+// optimistically show success — confirmation email is the real signal anyway.
+
+interface Props {
+  variant?: 'block' | 'inline';
+  heading?: string;
+  sub?: string;
+}
+
+const {
+  variant = 'block',
+  heading = 'Get the next issue',
+  sub = 'One letter a month. No spam, unsubscribe anytime.',
+} = Astro.props;
+
+const FORM_ACTION =
+  'https://assets.mailerlite.com/jsonp/2230200/forms/187877169509172556/subscribe';
+---
+
+<aside class={`sub-form sub-form--${variant}`} data-handover-subscribe>
+  <div class="sub-head">{heading}</div>
+  <p class="sub-body">{sub}</p>
+
+  <form class="sub-row" action={FORM_ACTION} method="post" novalidate>
+    <input type="hidden" name="ml-submit" value="1" />
+    <input type="hidden" name="anticsrf" value="true" />
+    <label class="sr-only" for="sub-email">Email</label>
+    <input
+      id="sub-email"
+      class="sub-input"
+      type="email"
+      name="fields[email]"
+      placeholder="you@studio.com"
+      autocomplete="email"
+      required
+      aria-required="true"
+    />
+    <button type="submit" class="sub-cta" data-default-label="Subscribe">
+      Subscribe <span class="sub-arrow" aria-hidden="true">→</span>
+    </button>
+  </form>
+
+  <p class="sub-status" data-status role="status" aria-live="polite"></p>
+</aside>
+
+<style>
+  .sub-form {
+    background: var(--paper-deep);
+    border: 1px solid var(--rule);
+    padding: clamp(24px, 4vw, 36px);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .sub-form--block { margin: 0; }
+  .sub-form--inline { margin: 0; }
+
+  .sub-head {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--highlight);
+  }
+  .sub-body {
+    font-family: "Inter", sans-serif;
+    font-size: 15px;
+    color: var(--ink-soft);
+    margin: 0 0 8px;
+  }
+
+  .sub-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 6px;
+    width: 100%;
+  }
+  .sub-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--rule-soft);
+    padding: 12px 14px;
+    font-family: "Inter", sans-serif;
+    font-size: 15px;
+    line-height: 1.3;
+    -webkit-appearance: none;
+    appearance: none;
+    border-radius: 0;
+  }
+  .sub-input::placeholder { color: var(--ink-faint); }
+  .sub-input:focus {
+    outline: 2px solid var(--highlight);
+    outline-offset: 2px;
+    border-color: var(--ink);
+  }
+
+  .sub-cta {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 18px;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: "Inter", sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    border: none;
+    cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease, box-shadow 0.18s ease;
+  }
+  .sub-cta:hover:not([disabled]) {
+    background: var(--highlight);
+    color: var(--paper);
+    transform: translateY(-1px);
+    box-shadow: 0 10px 22px -8px rgba(0, 0, 0, 0.7);
+  }
+  .sub-cta:active { transform: translateY(0); box-shadow: none; }
+  .sub-cta[disabled] { cursor: progress; opacity: 0.7; }
+  .sub-arrow { transition: transform 0.2s ease; display: inline-block; }
+  .sub-cta:hover:not([disabled]) .sub-arrow { transform: translateX(4px); }
+
+  .sub-status {
+    display: none;
+    margin: 8px 0 0;
+    font-size: 14px;
+    color: var(--ink);
+    font-family: "Inter", sans-serif;
+  }
+  .sub-status[data-state="ok"] {
+    display: block;
+    color: var(--highlight);
+  }
+  .sub-status[data-state="err"] {
+    display: block;
+    color: var(--hot);
+  }
+
+  /* Hide form when success */
+  [data-handover-subscribe][data-success] .sub-row { display: none; }
+  [data-handover-subscribe][data-success] .sub-body { display: none; }
+
+  @media (max-width: 520px) {
+    .sub-row { flex-direction: column; }
+    .sub-cta { width: 100%; justify-content: center; }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-handover-subscribe]').forEach((root) => {
+    const form = root.querySelector<HTMLFormElement>('form');
+    const button = root.querySelector<HTMLButtonElement>('button[type="submit"]');
+    const status = root.querySelector<HTMLElement>('[data-status]');
+    if (!form || !button || !status) return;
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = (form.querySelector('input[type="email"]') as HTMLInputElement)?.value?.trim();
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        status.dataset.state = 'err';
+        status.textContent = 'Please enter a valid email address.';
+        return;
+      }
+
+      button.disabled = true;
+      const original = button.dataset.defaultLabel || button.textContent || 'Subscribe';
+      button.innerHTML = 'Sending…';
+      status.dataset.state = '';
+      status.textContent = '';
+
+      try {
+        // MailerLite endpoint is CORS-opaque; we POST without expecting to read
+        // the response. The real confirmation is the double-opt-in email the
+        // user receives, so optimistic success is the right UX here.
+        await fetch(form.action, {
+          method: 'POST',
+          mode: 'no-cors',
+          body: new URLSearchParams(new FormData(form) as unknown as Record<string, string>),
+        });
+        root.dataset.success = 'true';
+        status.dataset.state = 'ok';
+        status.textContent = "You're in. Check your inbox to confirm.";
+      } catch (err) {
+        button.disabled = false;
+        button.innerHTML = original + ' <span class="sub-arrow" aria-hidden="true">→</span>';
+        status.dataset.state = 'err';
+        status.textContent = "Couldn't reach MailerLite. Try again, or email andrea@debrieft.app.";
+      }
+    });
+  });
+</script>

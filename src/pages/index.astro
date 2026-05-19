@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import SharedNav from '../components/SharedNav.astro';
 import SharedFooter from '../components/SharedFooter.astro';
 import LenisScroll from '../components/LenisScroll.astro';
+import SubscribeForm from '../components/SubscribeForm.astro';
 import {
   getPublishedIssues,
   formatDate,
@@ -11,8 +12,6 @@ import {
   getReadingTime,
 } from '../lib/newsletter';
 import '../styles/globals.css';
-
-const subscribeUrl = import.meta.env.SUBSCRIBE_URL || '#subscribe';
 
 const issues = await getPublishedIssues();
 const [latest, ...older] = issues;
@@ -36,7 +35,7 @@ const [latest, ...older] = issues;
         A monthly letter on web design, client work, and what gets handed off in between. One issue, sent at the end of each month.
       </p>
       <div class="hero-cta-row">
-        <a href={subscribeUrl} class="hero-cta">
+        <a href="/subscribe/" class="hero-cta">
           Subscribe <span class="hero-cta-arrow" aria-hidden="true">→</span>
         </a>
         <a href="/rss.xml" class="hero-rss">RSS feed ↗</a>
@@ -46,7 +45,7 @@ const [latest, ...older] = issues;
     {issues.length === 0 ? (
       <section class="empty-state">
         <p class="empty-text">First issue lands at the end of the month.</p>
-        <a href={subscribeUrl} class="empty-cta">Subscribe to get it →</a>
+        <a href="/subscribe/" class="empty-cta">Subscribe to get it →</a>
       </section>
     ) : (
       <>
@@ -101,6 +100,14 @@ const [latest, ...older] = issues;
         )}
       </>
     )}
+
+    <!-- Bottom-of-page subscribe -->
+    <section class="home-subscribe">
+      <SubscribeForm
+        heading="Get The Handover monthly"
+        sub="One letter at the end of every month. Web design, client work, what gets handed off in between."
+      />
+    </section>
   </main>
 
   <SharedFooter />
@@ -217,6 +224,13 @@ const [latest, ...older] = issues;
       text-decoration: none;
       border-bottom: 1px solid var(--highlight);
       padding-bottom: 4px;
+    }
+
+    /* Home subscribe block */
+    .home-subscribe {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: clamp(48px, 6vw, 80px) clamp(20px, 4vw, 48px) clamp(64px, 8vw, 96px);
     }
 
     /* Featured (latest issue) */

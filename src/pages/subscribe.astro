@@ -1,0 +1,97 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SharedNav from '../components/SharedNav.astro';
+import SharedFooter from '../components/SharedFooter.astro';
+import LenisScroll from '../components/LenisScroll.astro';
+import SubscribeForm from '../components/SubscribeForm.astro';
+import '../styles/globals.css';
+---
+
+<BaseLayout
+  title="Subscribe — The Handover"
+  description="Get The Handover in your inbox. One monthly letter on web design, client work, and what gets handed off in between."
+>
+  <SharedNav />
+  <LenisScroll />
+
+  <main class="subscribe-page">
+    <section class="sub-hero">
+      <div class="mono-kicker">A monthly letter</div>
+      <h1 class="sub-h1">
+        Get The <span class="marker">Handover</span>
+      </h1>
+      <p class="sub-lede">
+        One letter at the end of every month. On web design, client work, and what gets handed off in between. Free, no spam, unsubscribe anytime.
+      </p>
+
+      <div class="sub-form-wrap">
+        <SubscribeForm
+          heading="Subscribe"
+          sub="Drop your email and you'll get the next issue when it lands."
+        />
+      </div>
+
+      <p class="sub-foot">
+        Already subscribed? You'll keep getting issues — no action needed.
+      </p>
+    </section>
+  </main>
+
+  <SharedFooter />
+
+  <style>
+    .subscribe-page {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Inter", -apple-system, sans-serif;
+      min-height: 70vh;
+    }
+    .sub-hero {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: clamp(64px, 10vw, 140px) clamp(20px, 4vw, 48px) clamp(64px, 8vw, 96px);
+    }
+    .mono-kicker {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--highlight);
+      margin-bottom: 18px;
+      display: inline-block;
+    }
+    .sub-h1 {
+      font-family: "Inter", sans-serif;
+      font-size: clamp(48px, 9vw, 100px);
+      line-height: 0.95;
+      font-weight: 500;
+      letter-spacing: -0.04em;
+      color: var(--ink);
+      margin: 0;
+      text-wrap: balance;
+    }
+    .marker {
+      background: var(--highlight);
+      padding: 0 0.08em;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+      color: var(--paper);
+    }
+    .sub-lede {
+      font-size: clamp(16px, 1.6vw, 19px);
+      line-height: 1.55;
+      color: var(--ink-soft);
+      margin: clamp(20px, 3vw, 32px) 0 clamp(28px, 4vw, 44px);
+      max-width: 560px;
+    }
+    .sub-form-wrap { margin-bottom: 24px; }
+    .sub-foot {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+      margin: 0;
+    }
+  </style>
+</BaseLayout>
