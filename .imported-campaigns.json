@@ -47,5 +47,12 @@
     "importedAt": "2026-05-11T15:50:00.000Z",
     "deliveredAt": "2026-05-11T13:49:47.000Z",
     "note": "Test send used to verify the publish pipeline. Removed from the archive after confirming the live deploy worked."
+  },
+  "187187587330343960": {
+    "issueNumber": 1,
+    "file": "01-this-is-the-year-we-level-up.mdx",
+    "importedAt": "2026-05-19T00:00:00.000Z",
+    "deliveredAt": "2026-05-19T00:00:00.000Z",
+    "note": "First real issue. Sent to a non-Handover group so the importer filter rejected it; reconstructed manually from the MailerLite preview URL."
   }
 }
